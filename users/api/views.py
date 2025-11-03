@@ -8,9 +8,49 @@ from users.models import Usuario, TipoUsuario
 from .serializers import (
     UsuarioSerializer, UsuarioUpdateSerializer,
     TipoUsuarioSerializer, LoginSerializer,
-    CambiarPasswordSerializer, TokenSerializer
+    CambiarPasswordSerializer, TokenSerializer,
+    UsuarioCreateSerializer
 )
-from .permissions import IsOwnerOrAdmin
+from .permissions import IsOwnerOrAdmin, IsAuthenticatedUser
+
+class RegistroUsuarioView(APIView):
+    """
+    POST /api/auth/register/
+    Body:
+    {
+        "cve": "USR001",
+        "id_tipo": 2,
+        "nombre": "Yadhir Pallares",
+        "email": "yadhir@example.com",
+        "telefono": "5555555555",
+        "password": "12345678"
+    }
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = UsuarioCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        # Crear usuario
+        usuario = serializer.save()
+
+        # Si tu modelo tiene campo password, lo seteas así:
+        password = request.data.get('password')
+        if password:
+            usuario.set_password(password)
+            usuario.save()
+
+        # Generar tokens JWT automáticos
+        refresh = RefreshToken.for_user(usuario)
+
+        return Response({
+            'message': 'Usuario registrado exitosamente',
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': UsuarioSerializer(usuario).data
+        }, status=status.HTTP_201_CREATED)
+
 
 
 # ==========================================
@@ -181,7 +221,7 @@ class TipoUsuarioListView(generics.ListAPIView):
     """
     queryset = TipoUsuario.objects.all()
     serializer_class = TipoUsuarioSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedUser]
 
 
 class UsuarioListView(generics.ListAPIView):

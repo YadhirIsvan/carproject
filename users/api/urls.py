@@ -14,11 +14,16 @@ from .views import (
     TipoUsuarioListView,
     UsuarioListView,
     UsuarioDetailView,
+
+    RegistroUsuarioView
 )
 
 app_name = 'users'
 
 urlpatterns = [
+
+    path('auth/register/', RegistroUsuarioView.as_view(), name='register'),
+
     # ==========================================
     # AUTENTICACIÓN
     # ==========================================
